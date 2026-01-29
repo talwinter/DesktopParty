@@ -1,0 +1,90 @@
+﻿<Window x:Class="DesktopOrganizer.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:DesktopOrganizer"
+        xmlns:controls="clr-namespace:DesktopOrganizer.Controls"
+        mc:Ignorable="d"
+        Title="Desktop Organizer" 
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        WindowState="Maximized"
+        Topmost="False"
+        ShowInTaskbar="True"
+        Loaded="Window_Loaded"
+        Closing="Window_Closing"
+        MouseDoubleClick="Window_MouseDoubleClick">
+    
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <Style x:Key="ControlButton" TargetType="Button">
+            <Setter Property="Background" Value="#30FFFFFF"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="15,8"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#50FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    
+    <Grid x:Name="RootGrid">
+        <!-- Main Canvas for Fences -->
+        <Canvas x:Name="FencesCanvas" Background="Transparent"/>
+        
+        <!-- Control Bar (Draggable, Auto-Hide, Compact) -->
+        <Canvas x:Name="ControlBarCanvas">
+            <Border x:Name="ControlBar" Canvas.Left="100" Canvas.Top="800"
+                    Background="{DynamicResource ThemeControlBarBackground}" CornerRadius="25" Padding="12,6"
+                    MouseEnter="ControlBar_MouseEnter" MouseLeave="ControlBar_MouseLeave"
+                    Opacity="0.25">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.5"/>
+                </Border.Effect>
+                <StackPanel Orientation="Horizontal">
+                    <!-- Grip -->
+                    <Border Background="Transparent" Width="10" Cursor="SizeAll" Margin="0,0,5,0"
+                            MouseLeftButtonDown="ControlBarDrag_MouseDown">
+                        <TextBlock Text="⋮" Foreground="{DynamicResource ThemeControlBarForeground}" FontSize="14" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                    </Border>
+                    
+                    <!-- Profile Switcher -->
+                    <ComboBox x:Name="ProfileSelector" Width="90" Height="26" Margin="0,0,8,0" 
+                              SelectionChanged="ProfileSelector_SelectionChanged"
+                              FontSize="11" VerticalContentAlignment="Center"
+                              ToolTip="Switch Profile">
+                        <ComboBox.Resources>
+                             <Style TargetType="ComboBoxItem">
+                                 <Setter Property="Foreground" Value="Black"/>
+                             </Style>
+                        </ComboBox.Resources>
+                    </ComboBox>
+                    
+                    <Button Content="➕" ToolTip="Add Hub" Click="AddFence_Click" Style="{StaticResource ControlButton}" Width="36" Height="36" Padding="0" FontSize="16"/>
+                    <Button Content="📂" ToolTip="Add Folder Hub" Click="AddPortal_Click" Style="{StaticResource ControlButton}" Width="36" Height="36" Padding="0" FontSize="16" Margin="4,0"/>
+                    <Button Content="🗂️" ToolTip="Auto-Organize" Click="AutoOrganize_Click" Style="{StaticResource ControlButton}" Width="36" Height="36" Padding="0" FontSize="16"/>
+                    
+                    <Rectangle Width="1" Fill="#30FFFFFF" Margin="8,4"/>
+                    
+                    <Button Content="⚙️" ToolTip="Global Settings" Click="Settings_Click" Style="{StaticResource ControlButton}" Width="36" Height="36" Padding="0" FontSize="16"/>
+                    <Button Content="✕" ToolTip="Exit" Click="Exit_Click" Style="{StaticResource ControlButton}" Width="36" Height="36" Padding="0" FontSize="14" Margin="4,0,0,0"/>
+                </StackPanel>
+            </Border>
+        </Canvas>
+    </Grid>
+</Window>

@@ -1,0 +1,155 @@
+<UserControl x:Class="DesktopOrganizer.Controls.FenceControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:converters="clr-namespace:DesktopOrganizer.Converters"
+             mc:Ignorable="d" 
+             d:DesignHeight="250" d:DesignWidth="300"
+             MinWidth="120" MinHeight="80"
+             AllowDrop="True"
+             Drop="FenceControl_Drop"
+             DragOver="FenceControl_DragOver">
+    
+    <UserControl.Resources>
+        <!-- Invisible thumb template for resize handles -->
+        <ControlTemplate x:Key="InvisibleThumb" TargetType="Thumb">
+            <Border Background="Transparent"/>
+        </ControlTemplate>
+        <converters:StringToColorConverter x:Key="StringToColor"/>
+    </UserControl.Resources>
+    
+    <Grid>
+        <!-- Main Content Border (FIRST so resize handles are on top) -->
+        <Border x:Name="MainBorder" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource ThemeFenceBorder}"
+                Background="{DynamicResource ThemeFenceBackground}">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="15" ShadowDepth="3" Opacity="0.4"/>
+            </Border.Effect>
+            
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                
+                <!-- Title Bar (Drag Handle) -->
+                <Border x:Name="TitleBar" Grid.Row="0" Background="Transparent" CornerRadius="12,12,0,0" Padding="12,8" Cursor="SizeAll"
+                        MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+                    <Grid>
+                        <TextBlock Text="{Binding Title, FallbackValue='New Fence'}" Foreground="{DynamicResource ThemeFenceTitle}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                        <Button x:Name="CollapseButton" Content="▲" HorizontalAlignment="Right" Background="Transparent" Foreground="#80FFFFFF" 
+                                BorderThickness="0" Padding="8,2" Cursor="Hand" Click="CollapseButton_Click" FontSize="10"
+                                ToolTip="Collapse Fence"/>
+                    </Grid>
+                </Border>
+                
+                <!-- Tabs List -->
+                <ListBox x:Name="TabsList" Grid.Row="1" ItemsSource="{Binding Tabs}" SelectedIndex="{Binding ActiveTabIndex, Mode=TwoWay}"
+                         Background="Transparent" BorderThickness="0" Margin="0" Padding="0" 
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal"/>
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="TabBorder" Background="Transparent" Padding="12,4" Cursor="Hand" BorderThickness="0,0,0,2" BorderBrush="Transparent">
+                                            <TextBlock Text="{Binding Name}" Foreground="#80FFFFFF" FontSize="11"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="#4A6CF7"/>
+                                                <Setter TargetName="TabBorder" Property="Background" Value="#10FFFFFF"/>
+                                                <Setter Property="Foreground" Value="White"/>
+                                            </Trigger>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="TabBorder" Property="Background" Value="#05FFFFFF"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.Style>
+                        <Style TargetType="ListBox">
+                             <Style.Triggers>
+                                 <DataTrigger Binding="{Binding Tabs.Count}" Value="1">
+                                     <Setter Property="Visibility" Value="Collapsed"/>
+                                 </DataTrigger>
+                             </Style.Triggers>
+                        </Style>
+                    </ListBox.Style>
+                </ListBox>
+
+                <!-- Content Area (Icons) -->
+                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="8">
+                    <ItemsControl x:Name="ItemsContainer" ItemsSource="{Binding Items}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Width="65" Height="75" Margin="4" Cursor="Hand" 
+                                      MouseLeftButtonDown="Item_MouseLeftButtonDown" 
+                                      MouseMove="Item_MouseMove">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <Border Background="#20FFFFFF" CornerRadius="8" Width="44" Height="44" HorizontalAlignment="Center">
+                                        <Image Source="{Binding IconSource}" Width="32" Height="32" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                    </Border>
+                                    <TextBlock Grid.Row="1" Text="{Binding Name}" Foreground="White" TextWrapping="Wrap" 
+                                               TextAlignment="Center" TextTrimming="CharacterEllipsis" MaxHeight="26" Margin="2,3,2,0"
+                                               FontSize="{Binding IconFontSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                               FontFamily="{Binding IconFontFamily, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                        <TextBlock.Effect>
+                                            <DropShadowEffect BlurRadius="2" ShadowDepth="1" Opacity="0.8"/>
+                                        </TextBlock.Effect>
+                                    </TextBlock>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+        
+        <!-- Invisible Edge resize handles -->
+        <Thumb x:Name="LeftResize" Width="6" HorizontalAlignment="Left" Cursor="SizeWE" Template="{StaticResource InvisibleThumb}"
+               DragDelta="LeftResize_DragDelta"/>
+        <Thumb x:Name="RightResize" Width="6" HorizontalAlignment="Right" Cursor="SizeWE" Template="{StaticResource InvisibleThumb}"
+               DragDelta="RightResize_DragDelta"/>
+        <Thumb x:Name="TopResize" Height="6" VerticalAlignment="Top" Cursor="SizeNS" Template="{StaticResource InvisibleThumb}"
+               DragDelta="TopResize_DragDelta"/>
+        <Thumb x:Name="BottomResize" Height="6" VerticalAlignment="Bottom" Cursor="SizeNS" Template="{StaticResource InvisibleThumb}"
+               DragDelta="BottomResize_DragDelta"/>
+        
+        <!-- Invisible Corner resize handles -->
+        <Thumb x:Name="TopLeftResize" Width="10" Height="10" HorizontalAlignment="Left" VerticalAlignment="Top" Cursor="SizeNWSE" Template="{StaticResource InvisibleThumb}"
+               DragDelta="TopLeftResize_DragDelta"/>
+        <Thumb x:Name="TopRightResize" Width="10" Height="10" HorizontalAlignment="Right" VerticalAlignment="Top" Cursor="SizeNESW" Template="{StaticResource InvisibleThumb}"
+               DragDelta="TopRightResize_DragDelta"/>
+        <Thumb x:Name="BottomLeftResize" Width="10" Height="10" HorizontalAlignment="Left" VerticalAlignment="Bottom" Cursor="SizeNESW" Template="{StaticResource InvisibleThumb}"
+               DragDelta="BottomLeftResize_DragDelta"/>
+        
+        <!-- Bottom-right corner resize grip (with visual indicator) -->
+        <Thumb x:Name="ResizeGrip" Width="16" Height="16" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+               Cursor="SizeNWSE" DragDelta="ResizeGrip_DragDelta" Opacity="0.5">
+            <Thumb.Template>
+                <ControlTemplate>
+                    <Path Data="M0,16 L16,0 M6,16 L16,6 M12,16 L16,12" Stroke="#60FFFFFF" StrokeThickness="1.5"/>
+                </ControlTemplate>
+            </Thumb.Template>
+        </Thumb>
+    </Grid>
+</UserControl>

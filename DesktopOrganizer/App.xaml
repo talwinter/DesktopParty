@@ -1,0 +1,14 @@
+﻿<Application x:Class="DesktopOrganizer.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:DesktopOrganizer"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <!-- Default Theme Resources (Dark) -->
+        <SolidColorBrush x:Key="ThemeFenceBackground" Color="#CC1E1E1E"/>
+        <SolidColorBrush x:Key="ThemeFenceBorder" Color="#33FFFFFF"/>
+        <SolidColorBrush x:Key="ThemeFenceTitle" Color="White"/>
+        <SolidColorBrush x:Key="ThemeControlBarBackground" Color="#DD101018"/>
+        <SolidColorBrush x:Key="ThemeControlBarForeground" Color="White"/>
+    </Application.Resources>
+</Application>
