@@ -104,5 +104,9 @@ namespace DesktopOrganizer.Models
         
         private bool _isSmartHub;
         public bool IsSmartHub { get => _isSmartHub; set => SetField(ref _isSmartHub, value); }
+        
+        // Items excluded from this fence (e.g. moved out of a Category fence)
+        private ObservableCollection<string> _excludedItems = new();
+        public ObservableCollection<string> ExcludedItems { get => _excludedItems; set => SetField(ref _excludedItems, value); }
     }
 }

@@ -8,36 +8,25 @@
     "net10.0-windows7.0": []
   },
   "packageFolders": {
-    "C:\\Users\\tal.winter\\.nuget\\packages\\": {},
-    "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages": {}
+    "C:\\Users\\TalGames\\.nuget\\packages\\": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Projects\\DesktopOrganizer\\DesktopOrganizer\\DesktopOrganizer.csproj",
+      "projectUniqueName": "H:\\Projects\\DesktopParty\\DesktopOrganizer\\DesktopOrganizer.csproj",
       "projectName": "DesktopOrganizer",
-      "projectPath": "C:\\Projects\\DesktopOrganizer\\DesktopOrganizer\\DesktopOrganizer.csproj",
-      "packagesPath": "C:\\Users\\tal.winter\\.nuget\\packages\\",
-      "outputPath": "C:\\Projects\\DesktopOrganizer\\DesktopOrganizer\\obj\\",
+      "projectPath": "H:\\Projects\\DesktopParty\\DesktopOrganizer\\DesktopOrganizer.csproj",
+      "packagesPath": "C:\\Users\\TalGames\\.nuget\\packages\\",
+      "outputPath": "H:\\Projects\\DesktopParty\\DesktopOrganizer\\obj\\",
       "projectStyle": "PackageReference",
-      "fallbackFolders": [
-        "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
-      ],
       "configFilePaths": [
-        "C:\\Users\\tal.winter\\AppData\\Roaming\\NuGet\\NuGet.Config",
-        "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
-        "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
+        "C:\\Users\\TalGames\\AppData\\Roaming\\NuGet\\NuGet.Config"
       ],
       "originalTargetFrameworks": [
         "net10.0-windows"
       ],
       "sources": {
-        "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
-        "C:\\Program Files\\dotnet\\library-packs": {},
-        "https://api.nuget.org/v3/index.json": {},
-        "https://onlinetfs.ewave.co.il/Ewave_Online/AMI/_packaging/nuget_AMI/nuget/v3/index.json": {},
-        "https://onlinetfs.ewave.co.il/Ewave_Online/_packaging/ewave_global_nuget/nuget/v3/index.json": {},
-        "https://onlinetfs.ewave.co.il/Ewave_Online/a87989a4-ce97-450b-85f2-32c484435bb3/_packaging/ewave_umbraco_nuget/nuget/v3/index.json": {}
+        "https://api.nuget.org/v3/index.json": {}
       },
       "frameworks": {
         "net10.0-windows7.0": {
@@ -79,7 +68,7 @@
             "privateAssets": "none"
           }
         },
-        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.101/PortableRuntimeIdentifierGraph.json",
+        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.102/PortableRuntimeIdentifierGraph.json",
         "packagesToPrune": {
           "Microsoft.CSharp": "(,4.7.32767]",
           "Microsoft.VisualBasic": "(,10.4.32767]",

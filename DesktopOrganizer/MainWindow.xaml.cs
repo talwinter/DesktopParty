@@ -106,6 +106,44 @@ namespace DesktopOrganizer
             // Load saved fences
             LoadFences();
             
+            // MIGRATION: Convert Smart Category Fences to Manual Fences
+            bool migrationNeeded = false;
+            foreach (var fence in _configService.Config.Fences)
+            {
+                if (!string.IsNullOrEmpty(fence.Category))
+                {
+                     // It's a "Smart" category fence. Convert to Manual.
+                     var allItems = _fileService.GetDesktopItems();
+                     var matchingItems = allItems.Where(i => i.Category == fence.Category).Select(i => i.FilePath).ToList();
+
+                     // Add matching items to the first tab
+                     if (fence.Tabs.Count > 0)
+                     {
+                         var tab = fence.Tabs[0];
+                         foreach(var file in matchingItems)
+                         {
+                             // Check exclusions? No, just migrate strict matches.
+                             // Actually, verify exclusions if present (legacy)
+                             bool isExcluded = fence.ExcludedItems != null && fence.ExcludedItems.Contains(file, StringComparer.OrdinalIgnoreCase);
+                             
+                             if (!isExcluded && !tab.ItemPaths.Contains(file))
+                             {
+                                 tab.ItemPaths.Add(file);
+                             }
+                         }
+                     }
+                     
+                     // Clear Category to make it Manual
+                     fence.Category = "";
+                     migrationNeeded = true;
+                }
+            }
+            
+            if (migrationNeeded)
+            {
+                _configService.Save();
+            }
+            
             // Apply Profile visibility
             SetProfile(_configService.Config.CurrentProfileId);
             
@@ -302,6 +340,9 @@ namespace DesktopOrganizer
             fence.ConfigChanged += Fence_ConfigChanged;
             fence.TabChanged += Fence_TabChanged;
             fence.ItemDropped += Fence_ItemDropped;
+            fence.ItemDroppedOnTab += Fence_ItemDroppedOnTab;
+            fence.ItemDeleted += Fence_ItemDeleted;
+            fence.SearchQueryChanged += Fence_SearchQueryChanged;
             fence.FenceDeleted += Fence_FenceDeleted;
             
             // Apply global font settings
@@ -337,23 +378,14 @@ namespace DesktopOrganizer
             }
             else
             {
-                // Regular Icon Fence
+                // Regular Icon Fence (Manual)
                 var allItems = _fileService.GetDesktopItems();
                 
-                if (!string.IsNullOrEmpty(config.Category) && config.ActiveTabIndex == 0)
+                // Get items for active tab
+                if (config.Tabs.Count > config.ActiveTabIndex)
                 {
-                    // Category Fence (First Tab only)
-                    items = allItems.Where(i => i.Category == config.Category).ToList();
-                }
-                else
-                {
-                    // Manual / Tabbed Fence (or additional tabs in Category fence)
-                    // Get items for active tab
-                    if (config.Tabs.Count > config.ActiveTabIndex)
-                    {
-                        var tab = config.Tabs[config.ActiveTabIndex];
-                        items = allItems.Where(i => tab.ItemPaths.Contains(i.FilePath)).ToList();
-                    }
+                    var tab = config.Tabs[config.ActiveTabIndex];
+                    items = allItems.Where(i => tab.ItemPaths.Contains(i.FilePath)).ToList();
                 }
             }
 
@@ -375,11 +407,13 @@ namespace DesktopOrganizer
             }
         }
 
-        private void Fence_ItemDropped(object? sender, DesktopItem item)
+        private void Fence_ItemDropped(object? sender, Controls.ItemDropEventArgs e)
         {
             if (sender is FenceControl fence)
             {
                  var config = fence.Config;
+                 var item = e.Item;
+                 
                  // Allow drop if it's a Manual Fence, OR if we are on a secondary tab of a Category Fence
                  if (!config.IsPortal) 
                  {
@@ -387,15 +421,219 @@ namespace DesktopOrganizer
                      
                      if (isManualDropAllowed && config.Tabs.Count > config.ActiveTabIndex)
                      {
-                         var tab = config.Tabs[config.ActiveTabIndex];
-                         if (!tab.ItemPaths.Contains(item.FilePath))
+                         var destTab = config.Tabs[config.ActiveTabIndex];
+                         
+                         // Check if same fence + same tab (no-op)
+                         bool isSameFence = config.Id == e.SourceFenceId;
+                         bool isSameTab = isSameFence && config.ActiveTabIndex == e.SourceTabIndex;
+                         
+                         if (isSameTab)
                          {
-                             tab.ItemPaths.Add(item.FilePath);
-                             _configService.Save();
+                             return; // Drop on same tab, do nothing
+                         }
+                         
+                         // Add to destination tab if not already there
+                         if (!destTab.ItemPaths.Contains(item.FilePath))
+                         {
+                             destTab.ItemPaths.Add(item.FilePath);
+                         }
+                         
+                         // Remove from source tab (if it was a tabbed fence)
+                         if (!string.IsNullOrEmpty(e.SourceFenceId))
+                         {
+                             var sourceFenceConfig = _configService.Config.Fences.FirstOrDefault(f => f.Id == e.SourceFenceId);
+                             if (sourceFenceConfig != null && !sourceFenceConfig.IsPortal && sourceFenceConfig.Tabs.Count > e.SourceTabIndex)
+                             {
+                                 var sourceTab = sourceFenceConfig.Tabs[e.SourceTabIndex];
+                                 sourceTab.ItemPaths.Remove(item.FilePath);
+                                 
+                                 // Refresh source fence if different from destination
+                                 if (!isSameFence)
+                                 {
+                                     foreach (var child in FencesCanvas.Children)
+                                     {
+                                         if (child is FenceControl sourceFence && sourceFence.Config?.Id == e.SourceFenceId)
+                                         {
+                                             RefreshFenceItems(sourceFence);
+                                             break;
+                                         }
+                                     }
+                                 }
+                             }
+                         }
+                         
+                         _configService.Save();
+                         RefreshFenceItems(fence);
+                     }
+                 }
+            }
+        }
+
+        private void Fence_ItemDroppedOnTab(object? sender, Controls.TabDropEventArgs e)
+        {
+            if (sender is FenceControl fence)
+            {
+                 var config = fence.Config;
+                 var item = e.Item;
+                 
+                // Allow drop if it's a Manual Fence (Standard) OR Portal (though drop on Portal usually handled by OS, standard fence drop handles manual items)
+                 if (!config.IsPortal) 
+                 {
+                     
+                     if (config.Tabs.Count > e.TargetTabIndex)
+                     {
+                         var destTab = config.Tabs[e.TargetTabIndex];
+                         
+                         // Check if same fence + same tab (no-op)
+                         bool isSameFence = config.Id == e.SourceFenceId;
+                         bool isSameTab = isSameFence && e.TargetTabIndex == e.SourceTabIndex;
+                         
+                         if (isSameTab) return;
+                         
+                         // Add to destination
+                         if (!destTab.ItemPaths.Contains(item.FilePath))
+                         {
+                             destTab.ItemPaths.Add(item.FilePath);
+                         }
+                         
+                         // Remove from source if applicable
+                         if (!string.IsNullOrEmpty(e.SourceFenceId))
+                         {
+                             var sourceFenceConfig = _configService.Config.Fences.FirstOrDefault(f => f.Id == e.SourceFenceId);
+                             if (sourceFenceConfig != null && !sourceFenceConfig.IsPortal && sourceFenceConfig.Tabs.Count > e.SourceTabIndex)
+                             {
+                                 var sourceTab = sourceFenceConfig.Tabs[e.SourceTabIndex];
+                                 
+                                 // Case-insensitive remove
+                                 var pathToRemove = sourceTab.ItemPaths.FirstOrDefault(p => p.Equals(item.FilePath, StringComparison.OrdinalIgnoreCase));
+                                 if (pathToRemove != null)
+                                 {
+                                     sourceTab.ItemPaths.Remove(pathToRemove);
+                                     
+                                     // Refresh source fence if different
+                                     if (!isSameFence)
+                                     {
+                                         foreach (var child in FencesCanvas.Children)
+                                         {
+                                             if (child is FenceControl sourceFence && sourceFence.Config?.Id == e.SourceFenceId)
+                                             {
+                                                 RefreshFenceItems(sourceFence);
+                                                 break;
+                                             }
+                                         }
+                                     }
+                                 }
+                             }
+                         }
+                         
+                         // Switch to the target tab so the user sees the item landing!
+                         config.ActiveTabIndex = e.TargetTabIndex;
+                         
+                         _configService.Save();
+                         RefreshFenceItems(fence);
+                     }
+                 }
+            }
+        }
+
+        private void Fence_ItemDeleted(object? sender, DesktopItem item)
+        {
+            // The file is already deleted from disk, now we need to remove it from all configurations
+            foreach (var fenceConfig in _configService.Config.Fences)
+            {
+                if (fenceConfig.IsPortal)
+                {
+                    // For Portals, just refresh (file is gone from folder)
+                     foreach (var child in FencesCanvas.Children)
+                     {
+                         if (child is FenceControl fence && fence.Config == fenceConfig)
+                         {
                              RefreshFenceItems(fence);
                          }
                      }
-                 }
+                }
+                else
+                {
+                    // For Standard Hubs, remove the path from all tabs
+                    bool changed = false;
+                    foreach (var tab in fenceConfig.Tabs)
+                    {
+                        var pathToRemove = tab.ItemPaths.FirstOrDefault(p => p.Equals(item.FilePath, StringComparison.OrdinalIgnoreCase));
+                        if (pathToRemove != null)
+                        {
+                            tab.ItemPaths.Remove(pathToRemove);
+                            changed = true;
+                        }
+                    }
+                    
+                    if (changed)
+                    {
+                        foreach (var child in FencesCanvas.Children)
+                        {
+                            if (child is FenceControl fence && fence.Config == fenceConfig)
+                            {
+                                RefreshFenceItems(fence);
+                            }
+                        }
+                    }
+                }
+            }
+            _configService.Save();
+        }
+
+        private void Fence_SearchQueryChanged(object? sender, string query)
+        {
+            if (sender is FenceControl fence)
+            {
+                if (string.IsNullOrWhiteSpace(query))
+                {
+                    RefreshFenceItems(fence);
+                    return;
+                }
+
+                var config = fence.Config;
+                List<DesktopItem> items = new();
+
+                if (config.IsPortal)
+                {
+                     // Search all tabs (folders)
+                     foreach(var tab in config.Tabs)
+                     {
+                         if (!string.IsNullOrEmpty(tab.PortalPath) && System.IO.Directory.Exists(tab.PortalPath))
+                         {
+                             var folderItems = LoadFilesFromFolder(tab.PortalPath);
+                             items.AddRange(folderItems.Where(i => i.Name.Contains(query, StringComparison.OrdinalIgnoreCase)));
+                         }
+                     }
+                }
+                else
+                {
+                     // Standard Fence: Search all tabs
+                     var allItems = _fileService.GetDesktopItems();
+                     
+                     // Collect all paths from all tabs
+                     var allPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                     foreach(var tab in config.Tabs)
+                     {
+                         foreach(var path in tab.ItemPaths)
+                         {
+                             allPaths.Add(path);
+                         }
+                     }
+                     
+                     items.AddRange(allItems.Where(i => allPaths.Contains(i.FilePath) && i.Name.Contains(query, StringComparison.OrdinalIgnoreCase)));
+                     
+                     // Distinct items to avoid duplicates
+                     items = items.DistinctBy(i => i.FilePath).ToList();
+                }
+                
+                // Load icons
+                foreach (var item in items)
+                {
+                    item.IconSource = _iconService.GetIcon(item.FilePath);
+                }
+                
+                fence.Items = items;
             }
         }
 

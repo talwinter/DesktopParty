@@ -8,6 +8,38 @@ using DesktopOrganizer.Views;
 
 namespace DesktopOrganizer.Controls
 {
+    // Event args for item drop with source tracking
+    public class ItemDropEventArgs : EventArgs
+    {
+        public DesktopItem Item { get; }
+        public string SourceFenceId { get; }
+        public int SourceTabIndex { get; }
+
+        public ItemDropEventArgs(DesktopItem item, string sourceFenceId, int sourceTabIndex)
+        {
+            Item = item;
+            SourceFenceId = sourceFenceId;
+            SourceTabIndex = sourceTabIndex;
+        }
+    }
+
+    // Event args for dropping on a specific tab
+    public class TabDropEventArgs : EventArgs
+    {
+        public DesktopItem Item { get; }
+        public string SourceFenceId { get; }
+        public int SourceTabIndex { get; }
+        public int TargetTabIndex { get; }
+
+        public TabDropEventArgs(DesktopItem item, string sourceFenceId, int sourceTabIndex, int targetTabIndex)
+        {
+            Item = item;
+            SourceFenceId = sourceFenceId;
+            SourceTabIndex = sourceTabIndex;
+            TargetTabIndex = targetTabIndex;
+        }
+    }
+
     public partial class FenceControl : UserControl
     {
         public static readonly DependencyProperty ConfigProperty =
@@ -52,7 +84,10 @@ namespace DesktopOrganizer.Controls
 
         public event EventHandler<BoxConfig>? SettingsRequested;
         public event EventHandler<BoxConfig>? ConfigChanged;
-        public event EventHandler<DesktopItem>? ItemDropped;
+        public event EventHandler<ItemDropEventArgs>? ItemDropped;
+        public event EventHandler<TabDropEventArgs>? ItemDroppedOnTab;
+        public event EventHandler<DesktopItem>? ItemDeleted;
+        public event EventHandler<string>? SearchQueryChanged;
         public event EventHandler<int>? TabChanged;
 
         public FenceControl()
@@ -81,11 +116,30 @@ namespace DesktopOrganizer.Controls
 
             ContextMenu.Opened += (s, e) =>
             {
-                // Only allow adding tabs if it's a Portal Fence
-                addTabItem.Visibility = (Config != null && Config.IsPortal) ? Visibility.Visible : Visibility.Collapsed;
+                // Allow adding tabs to all hubs (standard and portal)
+                addTabItem.Visibility = Config != null ? Visibility.Visible : Visibility.Collapsed;
                 // Allow renaming if we have multiple tabs or it's a portal (to rename the folder label)
                 renameTabItem.Visibility = (Config != null && (Config.IsPortal || Config.Tabs.Count > 1)) ? Visibility.Visible : Visibility.Collapsed;
             };
+        }
+
+        private void SearchButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (SearchBox.Visibility == Visibility.Visible)
+            {
+                SearchBox.Visibility = Visibility.Collapsed;
+                SearchBox.Text = ""; // Clear search when closing
+            }
+            else
+            {
+                SearchBox.Visibility = Visibility.Visible;
+                SearchBox.Focus();
+            }
+        }
+
+        private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            SearchQueryChanged?.Invoke(this, SearchBox.Text);
         }
 
         private static void OnConfigChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -324,7 +378,11 @@ namespace DesktopOrganizer.Controls
         {
             if (_draggedItem != null && e.LeftButton == MouseButtonState.Pressed)
             {
-                var data = new DataObject(typeof(DesktopItem), _draggedItem);
+                var data = new DataObject();
+                data.SetData(typeof(DesktopItem), _draggedItem);
+                // Include source fence ID and tab index for proper move operation
+                data.SetData("SourceFenceId", Config?.Id ?? "");
+                data.SetData("SourceTabIndex", Config?.ActiveTabIndex ?? 0);
                 DragDrop.DoDragDrop(this, data, DragDropEffects.Move);
                 _draggedItem = null;
             }
@@ -350,9 +408,55 @@ namespace DesktopOrganizer.Controls
                 var item = e.Data.GetData(typeof(DesktopItem)) as DesktopItem;
                 if (item != null)
                 {
-                    ItemDropped?.Invoke(this, item);
+                    // Extract source info for move operation
+                    string sourceFenceId = e.Data.GetDataPresent("SourceFenceId") 
+                        ? (string)e.Data.GetData("SourceFenceId") 
+                        : "";
+                    int sourceTabIndex = e.Data.GetDataPresent("SourceTabIndex") 
+                        ? (int)e.Data.GetData("SourceTabIndex") 
+                        : 0;
+                    
+                    ItemDropped?.Invoke(this, new ItemDropEventArgs(item, sourceFenceId, sourceTabIndex));
                 }
             }
+        }
+
+        private void TabItem_DragOver(object sender, DragEventArgs e)
+        {
+            if (e.Data.GetDataPresent(typeof(DesktopItem)))
+            {
+                e.Effects = DragDropEffects.Move;
+            }
+            else
+            {
+                e.Effects = DragDropEffects.None;
+            }
+            e.Handled = true;
+        }
+
+        private void TabItem_Drop(object sender, DragEventArgs e)
+        {
+            if (e.Data.GetDataPresent(typeof(DesktopItem)))
+            {
+                var item = e.Data.GetData(typeof(DesktopItem)) as DesktopItem;
+                if (item != null && sender is System.Windows.Controls.ListBoxItem listBoxItem)
+                {
+                    // Get the target tab index
+                    int targetTabIndex = TabsList.ItemContainerGenerator.IndexFromContainer(listBoxItem);
+                    if (targetTabIndex < 0) return;
+
+                    // Extract source info
+                    string sourceFenceId = e.Data.GetDataPresent("SourceFenceId") 
+                        ? (string)e.Data.GetData("SourceFenceId") 
+                        : "";
+                    int sourceTabIndex = e.Data.GetDataPresent("SourceTabIndex") 
+                        ? (int)e.Data.GetData("SourceTabIndex") 
+                        : 0;
+                    
+                    ItemDroppedOnTab?.Invoke(this, new TabDropEventArgs(item, sourceFenceId, sourceTabIndex, targetTabIndex));
+                }
+            }
+            e.Handled = true;
         }
         #endregion
 
@@ -363,6 +467,7 @@ namespace DesktopOrganizer.Controls
             {
                 if (Config.IsPortal)
                 {
+                    // Portal Hub: Select a folder for the new tab
                     using var dialog = new System.Windows.Forms.FolderBrowserDialog();
                     if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
                     {
@@ -379,9 +484,13 @@ namespace DesktopOrganizer.Controls
                 }
                 else
                 {
-                    // Should not happen as menu is hidden, but fail safe
-                    // Config.Tabs.Add(new FenceTab { Name = $"Tab {Config.Tabs.Count + 1}" });
-                    // ConfigChanged?.Invoke(this, Config);
+                    // Standard Hub: Prompt for tab name
+                    var inputDialog = new InputDialog("Add Tab", "Enter tab name:", $"Tab {Config.Tabs.Count + 1}");
+                    if (inputDialog.ShowDialog() == true)
+                    {
+                        Config.Tabs.Add(new FenceTab { Name = inputDialog.ResultText });
+                        ConfigChanged?.Invoke(this, Config);
+                    }
                 }
             }
         }
@@ -439,6 +548,32 @@ namespace DesktopOrganizer.Controls
                     }
                 };
                 timer.Start();
+            }
+        }
+        
+        private void DeleteItem_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is FrameworkElement element && element.DataContext is DesktopItem item)
+            {
+                var dialog = new ConfirmationDialog("Delete File", $"Are you sure you want to delete '{item.Name}'?\nThis will move the file to the Recycle Bin.");
+                dialog.Owner = Window.GetWindow(this);
+                
+                if (dialog.ShowDialog() == true)
+                {
+                    try
+                    {
+                        Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(
+                            item.FilePath,
+                            Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, 
+                            Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+                            
+                        ItemDeleted?.Invoke(this, item);
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show($"Could not delete file: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    }
+                }
             }
         }
         #endregion

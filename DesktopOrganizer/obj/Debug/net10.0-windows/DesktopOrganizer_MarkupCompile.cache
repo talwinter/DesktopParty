@@ -4,16 +4,16 @@
 winexe
 C#
 .cs
-C:\Projects\DesktopOrganizer\DesktopOrganizer\obj\Debug\net10.0-windows\
+H:\Projects\DesktopParty\DesktopOrganizer\obj\Debug\net10.0-windows\
 DesktopOrganizer
 none
 false
 TRACE;DEBUG;NET;NET10_0;NETCOREAPP;WINDOWS;WINDOWS7_0;NET5_0_OR_GREATER;NET6_0_OR_GREATER;NET7_0_OR_GREATER;NET8_0_OR_GREATER;NET9_0_OR_GREATER;NET10_0_OR_GREATER;NETCOREAPP3_0_OR_GREATER;NETCOREAPP3_1_OR_GREATER;WINDOWS7_0_OR_GREATER
-C:\Projects\DesktopOrganizer\DesktopOrganizer\App.xaml
+H:\Projects\DesktopParty\DesktopOrganizer\App.xaml
 7-999203858
 
 31-698605250
-2141879974695
+2141900907832
 Controls\FenceControl.xaml;MainWindow.xaml;Views\ConfirmationDialog.xaml;Views\GlobalSettingsWindow.xaml;Views\HubSettingsWindow.xaml;Views\InputDialog.xaml;Views\SetupWizardWindow.xaml;
 
 False

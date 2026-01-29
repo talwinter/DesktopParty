@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("DesktopOrganizer")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+149895e0718888cb04f2181f16d516dcbbd87b26")]
 [assembly: System.Reflection.AssemblyProductAttribute("DesktopOrganizer")]
 [assembly: System.Reflection.AssemblyTitleAttribute("DesktopOrganizer")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

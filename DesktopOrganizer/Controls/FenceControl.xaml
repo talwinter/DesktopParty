@@ -38,10 +38,25 @@
                 <Border x:Name="TitleBar" Grid.Row="0" Background="Transparent" CornerRadius="12,12,0,0" Padding="12,8" Cursor="SizeAll"
                         MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
                     <Grid>
-                        <TextBlock Text="{Binding Title, FallbackValue='New Fence'}" Foreground="{DynamicResource ThemeFenceTitle}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" IsHitTestVisible="False"/>
-                        <Button x:Name="CollapseButton" Content="▲" HorizontalAlignment="Right" Background="Transparent" Foreground="#80FFFFFF" 
-                                BorderThickness="0" Padding="8,2" Cursor="Hand" Click="CollapseButton_Click" FontSize="10"
-                                ToolTip="Collapse Fence"/>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        
+                        <TextBlock Grid.Column="0" Text="{Binding Title, FallbackValue='New Fence'}" Foreground="{DynamicResource ThemeFenceTitle}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                        
+                        <TextBox x:Name="SearchBox" Grid.Column="1" Width="100" Margin="0,0,8,0" VerticalAlignment="Center" Background="#20000000" Foreground="White" BorderThickness="0" Padding="4,2"
+                                 Visibility="Collapsed" TextChanged="SearchBox_TextChanged"/>
+                                 
+                        <StackPanel Grid.Column="2" Orientation="Horizontal">
+                            <Button x:Name="SearchButton" Content="🔍" Background="Transparent" Foreground="#80FFFFFF" 
+                                    BorderThickness="0" Padding="4,2" Cursor="Hand" Click="SearchButton_Click" FontSize="10"
+                                    ToolTip="Search"/>
+                            <Button x:Name="CollapseButton" Content="▲" Background="Transparent" Foreground="#80FFFFFF" 
+                                    BorderThickness="0" Padding="4,2" Cursor="Hand" Click="CollapseButton_Click" FontSize="10"
+                                    ToolTip="Collapse Fence"/>
+                        </StackPanel>
                     </Grid>
                 </Border>
                 
@@ -56,6 +71,9 @@
                     </ListBox.ItemsPanel>
                     <ListBox.ItemContainerStyle>
                         <Style TargetType="ListBoxItem">
+                            <Setter Property="AllowDrop" Value="True"/>
+                            <EventSetter Event="Drop" Handler="TabItem_Drop"/>
+                            <EventSetter Event="DragOver" Handler="TabItem_DragOver"/>
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">
@@ -98,10 +116,15 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Grid Width="65" Height="75" Margin="4" Cursor="Hand" 
-                                      MouseLeftButtonDown="Item_MouseLeftButtonDown" 
-                                      MouseMove="Item_MouseMove">
-                                    <Grid.RowDefinitions>
+                                    <Grid Width="65" Height="75" Margin="4" Cursor="Hand" 
+                                          MouseLeftButtonDown="Item_MouseLeftButtonDown" 
+                                          MouseMove="Item_MouseMove">
+                                        <Grid.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem Header="🗑️ Delete File" Foreground="#FF5555" Click="DeleteItem_Click"/>
+                                            </ContextMenu>
+                                        </Grid.ContextMenu>
+                                        <Grid.RowDefinitions>
                                         <RowDefinition Height="*"/>
                                         <RowDefinition Height="Auto"/>
                                     </Grid.RowDefinitions>
